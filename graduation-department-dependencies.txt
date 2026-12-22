@@ -1,0 +1,759 @@
+﻿
+  backend\routes\attendance.js:14:        CONSTRAINT fk_attendance_records_enrollment
+  backend\routes\attendance.js:15:            FOREIGN KEY (enrollment_id)
+> backend\routes\attendance.js:16:            REFERENCES course_enrollments(enrollment_id)
+  backend\routes\attendance.js:17:            ON DELETE RESTRICT
+  backend\routes\attendance.js:18:    )`);
+  backend\routes\attendance.js:19:    await db.execute(`
+  backend\routes\attendance.js:44:          AND rel.relname = 'attendance_records'
+  backend\routes\attendance.js:45:          AND attr.attname = 'enrollment_id'
+> backend\routes\attendance.js:46:          AND ref.relname = 'course_enrollments'
+  backend\routes\attendance.js:47:          AND rattr.attname = 'enrollment_id'
+  backend\routes\attendance.js:48:    `);
+  backend\routes\attendance.js:49:
+  backend\routes\attendance.js:64:            SELECT COUNT(*) AS total
+  backend\routes\attendance.js:65:            FROM attendance_records a
+> backend\routes\attendance.js:66:            LEFT JOIN course_enrollments e
+  backend\routes\attendance.js:67:              ON e.enrollment_id = a.enrollment_id
+  backend\routes\attendance.js:68:            WHERE e.enrollment_id IS NULL
+  backend\routes\attendance.js:69:        `);
+  backend\routes\attendance.js:79:            ADD CONSTRAINT fk_attendance_records_enrollment
+  backend\routes\attendance.js:80:            FOREIGN KEY (enrollment_id)
+> backend\routes\attendance.js:81:            REFERENCES course_enrollments(enrollment_id)
+  backend\routes\attendance.js:82:            ON DELETE RESTRICT
+  backend\routes\attendance.js:83:        `);
+  backend\routes\attendance.js:84:    }
+  backend\routes\attendance.js:140:                e.academic_year,
+  backend\routes\attendance.js:141:                e.semester
+> backend\routes\attendance.js:142:            FROM course_enrollments e
+  backend\routes\attendance.js:143:            JOIN students s ON s.student_id = e.student_id
+  backend\routes\attendance.js:144:            JOIN courses c ON c.course_id = e.course_id
+  backend\routes\attendance.js:145:            WHERE e.result_status = 'enrolled'
+  backend\routes\attendance.js:177:                COUNT(a.attendance_id) AS records
+  backend\routes\attendance.js:178:            FROM attendance_records a
+> backend\routes\attendance.js:179:            JOIN course_enrollments e
+  backend\routes\attendance.js:180:                ON e.enrollment_id = a.enrollment_id
+  backend\routes\attendance.js:181:            JOIN students s
+  backend\routes\attendance.js:182:                ON s.student_id = e.student_id
+  backend\routes\attendance.js:226:            await connection.rollback(); return res.status(400).json({ success: false, message: "Attendance date must fall within the active 
+term's teaching period." });
+  backend\routes\attendance.js:227:        }
+> backend\routes\attendance.js:228:        const [enrollments] = await connection.execute(`SELECT enrollment_id, student_id FROM course_enrollments WHERE enrollment_id IN (?) AND 
+academic_year = ? AND semester = ? AND result_status = 'enrolled' FOR UPDATE`, [ids, term.academic_year, term.semester]);
+  backend\routes\attendance.js:229:        if (enrollments.length !== ids.length) { await connection.rollback(); return res.status(404).json({ success: false, message: "One or 
+more students are not active enrollments in the selected term." }); }
+  backend\routes\attendance.js:230:        const studentByEnrollment = new Map(enrollments.map(row => [Number(row.enrollment_id), row.student_id]));
+  backend\routes\attendance.js:231:        for (const item of normalized) {
+  backend\routes\attendance.js:305:        const [rows] = await connection.execute(`
+  backend\routes\attendance.js:306:            SELECT student_id
+> backend\routes\attendance.js:307:            FROM course_enrollments
+  backend\routes\attendance.js:308:            WHERE enrollment_id = ?
+  backend\routes\attendance.js:309:              AND academic_year = ?
+  backend\routes\attendance.js:310:              AND semester = ?
+  backend\routes\calendar.js:45:        const [[students], [enrollments], [attendance], [pending]] = await Promise.all([
+  backend\routes\calendar.js:46:            db.execute("SELECT COUNT(*) AS count FROM students WHERE student_status = 'active'"),
+> backend\routes\calendar.js:47:            db.execute("SELECT COUNT(*) AS count FROM course_enrollments WHERE academic_year = ? AND semester = ?", [term.academic_year, 
+term.semester]),
+> backend\routes\calendar.js:48:            db.execute("SELECT COUNT(*) AS count FROM attendance_records a JOIN course_enrollments e ON e.enrollment_id = a.enrollment_id WHERE 
+e.academic_year = ? AND e.semester = ?", [term.academic_year, term.semester]),
+> backend\routes\calendar.js:49:            db.execute("SELECT COUNT(*) AS count FROM course_enrollments WHERE academic_year = ? AND semester = ? AND result_status = 'enrolled'", 
+[term.academic_year, term.semester])
+  backend\routes\calendar.js:50:        ]);
+  backend\routes\calendar.js:51:        res.json({ success: true, term, metrics: { active_students: Number(students[0].count), enrollments: Number(enrollments[0].count), 
+attendance_records: Number(attendance[0].count), pending_results: Number(pending[0].count) } });
+  backend\routes\calendar.js:52:    } catch (error) { console.error("ACADEMIC DASHBOARD ERROR:", error.message); res.status(500).json({ success: false, message: "Unable to load 
+academic term dashboard." }); }
+  backend\routes\clearance.js:49:    const caseId = Number(req.params.caseId);
+  backend\routes\clearance.js:50:    const [cases] = await db.execute(`SELECT e.*, s.student_number, s.first_name, s.middle_name, s.last_name, p.program_name, p.program_code, 
+d.department_name
+> backend\routes\clearance.js:51:        FROM student_exit_cases e JOIN students s ON s.student_id = e.student_id LEFT JOIN programs p ON p.program_id = s.program_id LEFT JOIN 
+departments d ON d.department_id = p.department_id WHERE e.exit_case_id = ?`, [caseId]);
+  backend\routes\clearance.js:52:    if (!cases.length) return res.status(404).json({ success: false, message: "Clearance case not found." });
+  backend\routes\clearance.js:53:    if (cases[0].case_status !== "cleared") return res.status(400).json({ success: false, message: "A certificate can be printed only after all 
+clearance checks are approved." });
+  backend\routes\clearance.js:54:    const [checks] = await db.execute("SELECT clearance_area, clearance_status, note, reviewed_by, reviewed_at FROM student_clearance_checks 
+WHERE exit_case_id = ? ORDER BY clearance_id", [caseId]);
+  backend\routes\exports.js:11:router.get("/filters", async (req, res) => {
+  backend\routes\exports.js:12:    try {
+> backend\routes\exports.js:13:        const [departments] = await db.execute("SELECT department_id, department_name FROM departments ORDER BY department_name");
+> backend\routes\exports.js:14:        const [programs] = await db.execute(`SELECT p.program_id, p.program_name, p.program_code, p.department_id, d.department_name
+> backend\routes\exports.js:15:            FROM programs p LEFT JOIN departments d ON p.department_id = d.department_id
+  backend\routes\exports.js:16:            ORDER BY d.department_name, p.program_name`);
+  backend\routes\exports.js:17:        res.json({ success: true, departments, programs });
+  backend\routes\exports.js:18:    } catch (_) { res.status(500).json({ success: false, message: "Unable to load export filters." }); }
+  backend\routes\exports.js:21:router.get("/students.csv", async (req, res) => {
+  backend\routes\exports.js:22:    try {
+> backend\routes\exports.js:23:        const departmentId = Number(req.query.department_id);
+  backend\routes\exports.js:24:        const programId = Number(req.query.program_id);
+  backend\routes\exports.js:25:        const conditions = [];
+  backend\routes\exports.js:26:        const parameters = [];
+> backend\routes\exports.js:27:        if (Number.isInteger(departmentId) && departmentId > 0) { conditions.push("p.department_id = ?"); parameters.push(departmentId); }
+  backend\routes\exports.js:28:        if (Number.isInteger(programId) && programId > 0) { conditions.push("s.program_id = ?"); parameters.push(programId); }
+  backend\routes\exports.js:29:        const [students] = await db.execute(`SELECT s.student_number, s.first_name, s.middle_name, s.last_name,
+  backend\routes\exports.js:30:            s.email, s.enrollment_year, s.registration_date, s.student_status,
+  backend\routes\exports.js:31:            p.program_name, p.program_code, d.department_name
+  backend\routes\exports.js:32:            FROM students s LEFT JOIN programs p ON s.program_id = p.program_id
+> backend\routes\exports.js:33:            LEFT JOIN departments d ON p.department_id = d.department_id
+  backend\routes\exports.js:34:            ${conditions.length ? `WHERE ${conditions.join(" AND ")}` : ""}
+  backend\routes\exports.js:35:            ORDER BY d.department_name, p.program_name, s.last_name, s.first_name`, parameters);
+  backend\routes\exports.js:36:        const columns = ["Department", "Program", "Program Code", "Student Number", "First Name", "Middle Name", "Last Name", "Email", "Enrollment 
+Year", "Registration Date", "Status"];
+  backend\routes\exports.js:37:        const body = students.map(student => [student.department_name, student.program_name, student.program_code, student.student_number, 
+student.first_name, student.middle_name, student.last_name, student.email, student.enrollment_year, student.registration_date, student.student_status].map(csvValue).join(","));
+> backend\routes\exports.js:38:        await recordAudit(req.user, "exported", "student", null, { format: "csv", count: students.length, department_id: departmentId || null, 
+program_id: programId || null });
+  backend\routes\exports.js:39:        res.attachment("ucrms-students.csv").type("text/csv").send([columns.map(csvValue).join(","), ...body].join("\r\n"));
+  backend\routes\exports.js:40:    } catch (_) { res.status(500).json({ success: false, message: "Unable to export students." }); }
+  backend\routes\exports.js:41:});
+  backend\routes\exports.js:43:router.get("/backup.json", async (req, res) => {
+  backend\routes\exports.js:44:    try {
+> backend\routes\exports.js:45:        const [programs] = await db.execute("SELECT program_id, program_name, program_code, department_id FROM programs ORDER BY program_id");
+  backend\routes\exports.js:46:        const [students] = await db.execute("SELECT student_id, student_number, first_name, middle_name, last_name, email, enrollment_year, 
+registration_date, student_status, program_id FROM students ORDER BY student_id");
+  backend\routes\exports.js:47:        const [auditLogs] = await db.execute("SELECT audit_id, user_id, username, action, entity_type, entity_id, details, created_at FROM 
+audit_logs ORDER BY audit_id");
+  backend\routes\exports.js:48:        const [users] = await db.execute("SELECT user_id, username, role, is_active, created_at FROM users ORDER BY user_id");
+  backend\routes\gradeAdmin.js:66:        if (!band) return res.status(400).json({ success: false, message: "The grading scale has no band for that score." });
+  backend\routes\gradeAdmin.js:67:        await connection.beginTransaction();
+> backend\routes\gradeAdmin.js:68:        const [targets] = await connection.execute("SELECT e.enrollment_id, e.student_id, e.grade, e.score, e.result_status, e.published_at FROM 
+course_enrollments e WHERE e.enrollment_id = ? FOR UPDATE", [enrollmentId]);
+  backend\routes\gradeAdmin.js:69:        const target = targets[0];
+  backend\routes\gradeAdmin.js:70:        if (!target || !target.published_at || !["passed", "failed"].includes(target.result_status)) { await connection.rollback(); return 
+res.status(404).json({ success: false, message: "Only published grades can be corrected here." }); }
+  backend\routes\gradeAdmin.js:71:        const status = Number(band.is_pass) ? "passed" : "failed";
+  backend\routes\gradeAdmin.js:72:        await connection.execute("INSERT INTO grade_corrections (enrollment_id, student_id, old_grade, old_score, old_status, new_grade, 
+new_score, new_status, reason, corrected_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [enrollmentId, target.student_id, target.grade, target.score, target.result_status, 
+band.letter_grade, score, status, reason, req.user.username]);
+> backend\routes\gradeAdmin.js:73:        await connection.execute("UPDATE course_enrollments SET grade = ?, score = ?, result_status = ?, recorded_by = ?, recorded_at = NOW() 
+WHERE enrollment_id = ?", [band.letter_grade, score, status, req.user.username, enrollmentId]);
+  backend\routes\gradeAdmin.js:74:        await connection.execute("UPDATE grade_submissions SET grade = ?, score = ? WHERE enrollment_id = ?", [band.letter_grade, score, 
+enrollmentId]);
+  backend\routes\gradeAdmin.js:75:        await connection.commit();
+  backend\routes\gradeAdmin.js:76:        await recordAudit(req.user, "published_grade_corrected", "student", target.student_id, { enrollment_id: enrollmentId, old: { grade: 
+target.grade, score: target.score }, new: { grade: band.letter_grade, score }, reason });
+  backend\routes\gradeAdmin.js:94:                    e.grade, e.score, e.result_status, e.published_at,
+  backend\routes\gradeAdmin.js:95:                    gs.grade_point_x100
+> backend\routes\gradeAdmin.js:96:             FROM course_enrollments e
+  backend\routes\gradeAdmin.js:97:             JOIN courses c ON c.course_id = e.course_id
+  backend\routes\gradeAdmin.js:98:             LEFT JOIN grading_scale gs ON gs.letter_grade = e.grade
+  backend\routes\gradeAdmin.js:99:             WHERE e.student_id = ? AND e.published_at IS NOT NULL
+  backend\routes\gradeAdmin.js:122:             FROM grade_corrections gc
+  backend\routes\gradeAdmin.js:123:             JOIN students s ON s.student_id = gc.student_id
+> backend\routes\gradeAdmin.js:124:             JOIN course_enrollments e ON e.enrollment_id = gc.enrollment_id
+  backend\routes\gradeAdmin.js:125:             JOIN courses c ON c.course_id = e.course_id
+  backend\routes\gradeAdmin.js:126:             ORDER BY gc.corrected_at DESC
+  backend\routes\gradeAdmin.js:127:             LIMIT 100`);
+  backend\routes\graduation.js:36:            FROM programs p LEFT JOIN program_graduation_requirements r ON r.program_id = p.program_id
+  backend\routes\graduation.js:37:            LEFT JOIN students s ON s.program_id = p.program_id
+> backend\routes\graduation.js:38:            LEFT JOIN course_enrollments e ON e.student_id = s.student_id
+  backend\routes\graduation.js:39:            LEFT JOIN courses c ON c.course_id = e.course_id
+  backend\routes\graduation.js:40:            GROUP BY p.program_id, p.program_name, p.program_code, r.required_credits ORDER BY p.program_name`);
+  backend\routes\graduation.js:41:        const [students] = await db.execute(`SELECT s.student_id, s.student_number, s.first_name, s.last_name, s.student_status,
+  backend\routes\graduation.js:45:            FROM students s JOIN programs p ON p.program_id = s.program_id
+  backend\routes\graduation.js:46:            LEFT JOIN program_graduation_requirements r ON r.program_id = p.program_id
+> backend\routes\graduation.js:47:            LEFT JOIN course_enrollments e ON e.student_id = s.student_id LEFT JOIN courses c ON c.course_id = e.course_id
+  backend\routes\graduation.js:48:            WHERE s.student_status <> 'dismissed'
+  backend\routes\graduation.js:49:            GROUP BY s.student_id, s.student_number, s.first_name, s.last_name, s.student_status, p.program_name, p.program_code, 
+r.required_credits
+  backend\routes\graduation.js:50:            ORDER BY p.program_name, s.last_name, s.first_name`);
+  backend\routes\import.js:227:        if (!name || !code) { report.errors.push({ row: index + 2, message: "Program name and code are required." }); continue; }
+  backend\routes\import.js:228:        if (!QUALIFICATION_LEVELS.includes(level)) { report.errors.push({ row: index + 2, message: "Program \"" + name + "\" needs 
+qualification_level = certificate, diploma, degree, or masters." }); continue; }
+> backend\routes\import.js:229:        let departmentId = Number(pick(row, "department_id"));
+  backend\routes\import.js:230:        if (!Number.isInteger(departmentId) || departmentId < 1) {
+  backend\routes\import.js:231:            const departmentName = pick(row, "department_name", "department");
+  backend\routes\import.js:232:            departmentId = departmentName ? await lookup.department(departmentName) : null;
+  backend\routes\import.js:234:        if (!departmentId) { report.errors.push({ row: index + 2, message: "Program \"" + name + "\" has no matching department. Enter a valid 
+department_name." }); continue; }
+  backend\routes\import.js:235:        try {
+> backend\routes\import.js:236:            await db.execute("INSERT INTO programs (program_name, program_code, qualification_level, department_id) VALUES (?, ?, ?, ?)", [name, 
+code, level, departmentId]);
+  backend\routes\import.js:237:            report.inserted++;
+  backend\routes\import.js:238:        } catch (error) {
+  backend\routes\import.js:239:            if (isDupError(error)) { report.skipped++; continue; }
+  backend\routes\import.js:277:                const key = name.toLowerCase();
+  backend\routes\import.js:278:                if (this.departmentCache.has(key)) return this.departmentCache.get(key);
+> backend\routes\import.js:279:                const [rows] = await db.execute("SELECT department_id FROM departments WHERE LOWER(department_name) = ?", [key]);
+> backend\routes\import.js:280:                const id = rows.length === 1 ? rows[0].department_id : (rows[0]?.department_id || null);
+  backend\routes\import.js:281:                this.departmentCache.set(key, id);
+  backend\routes\import.js:282:                return id;
+  backend\routes\import.js:283:            }
+  backend\routes\import.js:382:            const key = name.toLowerCase();
+  backend\routes\import.js:383:            if (this.departmentCache.has(key)) return this.departmentCache.get(key);
+> backend\routes\import.js:384:            const [rows] = await db.execute("SELECT department_id FROM departments WHERE LOWER(department_name) = ?", [key]);
+> backend\routes\import.js:385:            const id = rows.length === 1 ? rows[0].department_id : (rows[0]?.department_id || null);
+  backend\routes\import.js:386:            this.departmentCache.set(key, id);
+  backend\routes\import.js:387:            return id;
+  backend\routes\import.js:388:        },
+  backend\routes\import.js:465:            if (name) programId = await lookup.programByName(name);
+  backend\routes\import.js:466:        }
+> backend\routes\import.js:467:        let departmentId = Number(pick(row, "department_id"));
+  backend\routes\import.js:468:        if (!Number.isInteger(departmentId) || departmentId < 1) departmentId = null;
+  backend\routes\import.js:469:        const departmentName = pick(row, "department_name", "department");
+  backend\routes\import.js:470:        if (!programId && !departmentId && departmentName) {
+  backend\routes\import.js:490:                if (!programs.length) throw new RowError("The program was not found. Check program_id / program_code.");
+  backend\routes\import.js:491:            } else {
+> backend\routes\import.js:492:                const [programs] = await connection.execute("SELECT program_id FROM programs WHERE department_id = ? ORDER BY program_id", 
+[departmentId]);
+  backend\routes\import.js:493:                if (!programs.length) throw new RowError("The department has no academic program configured. Complete its program setup first.");
+  backend\routes\import.js:494:                if (programs.length > 1) throw new RowError("The department has multiple academic programs. Fill program_code instead of 
+department_name.");
+  backend\routes\import.js:495:                effectiveProgramId = Number(programs[0].program_id);
+  backend\routes\programs.js:79:            program_name,
+  backend\routes\programs.js:80:            program_code,
+> backend\routes\programs.js:81:            department_id
+  backend\routes\programs.js:82:        } = req.body;
+  backend\routes\programs.js:83:
+> backend\routes\programs.js:84:        if (!program_name || !program_code || !department_id) {
+  backend\routes\programs.js:85:            return res.status(400).json({
+  backend\routes\programs.js:86:                success: false,
+  backend\routes\programs.js:87:                message: "Program name, code, and department ID are required"
+  backend\routes\programs.js:91:        const [result] = await db.execute(
+  backend\routes\programs.js:92:            `INSERT INTO programs
+> backend\routes\programs.js:93:                (program_name, program_code, department_id)
+  backend\routes\programs.js:94:             VALUES (?, ?, ?)`,
+  backend\routes\programs.js:95:            [
+  backend\routes\programs.js:96:                program_name.trim(),
+  backend\routes\programs.js:97:                program_code.trim(),
+> backend\routes\programs.js:98:                Number(department_id)
+  backend\routes\programs.js:99:            ]
+  backend\routes\programs.js:100:        );
+  backend\routes\programs.js:101:
+  backend\routes\promotions.js:35:        e.academic_year, COALESCE(e.semester, c.semester) AS semester,
+  backend\routes\promotions.js:36:        e.result_status, e.published_at, g.submission_status
+> backend\routes\promotions.js:37:    FROM course_enrollments e
+  backend\routes\promotions.js:38:    JOIN courses c ON c.course_id = e.course_id
+  backend\routes\promotions.js:39:    LEFT JOIN grade_submissions g ON g.enrollment_id = e.enrollment_id
+  backend\routes\promotions.js:40:    WHERE e.student_id IN (%IDS%)
+  backend\routes\promotions.js:96:            COALESCE(cases.active_cases, 0) AS active_cases
+  backend\routes\promotions.js:97:            FROM students s JOIN programs p ON p.program_id = s.program_id
+> backend\routes\promotions.js:98:            LEFT JOIN course_enrollments e ON e.student_id = s.student_id
+  backend\routes\promotions.js:99:            LEFT JOIN (SELECT student_id, COUNT(*) active_cases FROM academic_decisions WHERE decision_state IN ('active', 
+'eligible_for_reinstatement') GROUP BY student_id) cases ON cases.student_id = s.student_id
+  backend\routes\promotions.js:100:            WHERE s.student_status NOT IN ('graduated', 'dismissed')
+  backend\routes\promotions.js:101:            GROUP BY s.student_id, s.student_number, s.first_name, s.last_name, s.enrollment_year, s.current_year, COALESCE(s.current_year, 
+s.enrollment_year), s.student_status, p.program_name, cases.active_cases
+  backend\routes\promotions.js:206:                COALESCE(SUM(result_status = 'failed'), 0) AS failed_courses,
+  backend\routes\promotions.js:207:                COALESCE(SUM(result_status = 'enrolled'), 0) AS pending_courses
+> backend\routes\promotions.js:208:             FROM course_enrollments
+  backend\routes\promotions.js:209:             WHERE student_id = ?`,
+  backend\routes\promotions.js:210:            [studentId]
+  backend\routes\promotions.js:211:        );
+  backend\routes\results.js:7:async function initializeResults() {
+  backend\routes\results.js:8:    // Create the correct schema for new installations.
+> backend\routes\results.js:9:    await db.execute(`CREATE TABLE IF NOT EXISTS course_enrollments (
+  backend\routes\results.js:10:        enrollment_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  backend\routes\results.js:11:        student_id INT NOT NULL,
+  backend\routes\results.js:12:        course_id INT NOT NULL,
+  backend\routes\results.js:22:    )`);
+  backend\routes\results.js:23:    await db.execute(`
+> backend\routes\results.js:24:        CREATE INDEX IF NOT EXISTS enrollments_student ON course_enrollments (student_id)
+  backend\routes\results.js:25:    `);
+  backend\routes\results.js:26:    await db.execute(`
+> backend\routes\results.js:27:        CREATE INDEX IF NOT EXISTS enrollments_course ON course_enrollments (course_id)
+  backend\routes\results.js:28:    `);
+  backend\routes\results.js:29:
+  backend\routes\results.js:30:    // Ensure semester exists before the teacher portal initializes.
+  backend\routes\results.js:31:    const [columns] = await db.execute(
+> backend\routes\results.js:32:        "SHOW COLUMNS FROM course_enrollments"
+  backend\routes\results.js:33:    );
+  backend\routes\results.js:34:    const columnNames = new Set(columns.map(column => column.Field));
+  backend\routes\results.js:35:
+  backend\routes\results.js:36:    if (!columnNames.has("semester")) {
+  backend\routes\results.js:37:        await db.execute(`
+> backend\routes\results.js:38:            ALTER TABLE course_enrollments
+  backend\routes\results.js:39:            ADD COLUMN semester VARCHAR(30) NULL
+  backend\routes\results.js:40:        `);
+  backend\routes\results.js:41:    }
+  backend\routes\results.js:44:    const [missingSemesters] = await db.execute(`
+  backend\routes\results.js:45:        SELECT COUNT(*) AS total
+> backend\routes\results.js:46:        FROM course_enrollments
+  backend\routes\results.js:47:        WHERE semester IS NULL OR TRIM(semester) = ''
+  backend\routes\results.js:48:    `);
+  backend\routes\results.js:49:
+  backend\routes\results.js:58:        SELECT student_id, course_id, academic_year, semester,
+  backend\routes\results.js:59:               COUNT(*) AS total
+> backend\routes\results.js:60:        FROM course_enrollments
+  backend\routes\results.js:61:        GROUP BY student_id, course_id, academic_year, semester
+  backend\routes\results.js:62:        HAVING COUNT(*) > 1
+  backend\routes\results.js:63:        LIMIT 1
+  backend\routes\results.js:72:    // Enforce a semester value on all future enrollment records.
+  backend\routes\results.js:73:    await db.execute(`
+> backend\routes\results.js:74:        ALTER TABLE course_enrollments
+  backend\routes\results.js:75:        ALTER COLUMN semester TYPE VARCHAR(30),
+  backend\routes\results.js:76:        ALTER COLUMN semester SET NOT NULL
+  backend\routes\results.js:77:    `);
+  backend\routes\results.js:79:    // Add the new unique index before removing the old one.
+  backend\routes\results.js:80:    const [indexes] = await db.execute(
+> backend\routes\results.js:81:        "SHOW INDEX FROM course_enrollments"
+  backend\routes\results.js:82:    );
+  backend\routes\results.js:83:    const indexNames = new Set(indexes.map(index => index.Key_name));
+  backend\routes\results.js:84:
+  backend\routes\results.js:85:    if (!indexNames.has("student_course_year_semester")) {
+  backend\routes\results.js:86:        await db.execute(`
+> backend\routes\results.js:87:            ALTER TABLE course_enrollments
+  backend\routes\results.js:88:            ADD CONSTRAINT student_course_year_semester
+  backend\routes\results.js:89:            UNIQUE (student_id, course_id, academic_year, semester)
+  backend\routes\results.js:90:        `);
+  backend\routes\results.js:107:        WHERE con.contype = 'f'
+  backend\routes\results.js:108:          AND ns.nspname = current_schema()
+> backend\routes\results.js:109:          AND rel.relname = 'course_enrollments'
+  backend\routes\results.js:110:          AND ref.relname = 'students'
+  backend\routes\results.js:111:          AND EXISTS (
+  backend\routes\results.js:112:                SELECT 1 FROM unnest(con.conkey) AS k(attnum)
+  backend\routes\results.js:123:    if (!enrollmentForeignKeys.length) {
+  backend\routes\results.js:124:        await db.execute(`
+> backend\routes\results.js:125:            ALTER TABLE course_enrollments
+> backend\routes\results.js:126:            ADD CONSTRAINT fk_course_enrollments_student
+  backend\routes\results.js:127:            FOREIGN KEY (student_id)
+  backend\routes\results.js:128:            REFERENCES students(student_id)
+  backend\routes\results.js:129:            ON DELETE RESTRICT
+  backend\routes\results.js:146:router.get("/:studentId", async (req, res) => {
+  backend\routes\results.js:147:    const studentId = Number(req.params.studentId);
+> backend\routes\results.js:148:    const [enrollments] = await db.execute(`SELECT e.enrollment_id, e.academic_year, e.result_status, e.grade, e.score, c.course_name, 
+c.course_code, c.credit_hours, e.semester AS semester FROM course_enrollments e JOIN courses c ON c.course_id = e.course_id WHERE e.student_id = ? ORDER BY e.academic_year DESC, 
+c.course_code`, [studentId]);
+  backend\routes\results.js:149:    const passedCourses = new Set();
+  backend\routes\results.js:150:    let earnedCredits = 0;
+  backend\routes\results.js:151:    for (const item of enrollments) {
+  backend\routes\results.js:194:            return res.status(400).json({ success: false, message: "Only active students can be enrolled in courses from their own program." });
+  backend\routes\results.js:195:        }
+> backend\routes\results.js:196:        const [result] = await connection.execute("INSERT INTO course_enrollments (student_id, course_id, academic_year, semester) VALUES (?, ?, 
+?, ?)", [studentId, courseId, academicYear, semester]);
+  backend\routes\results.js:197:        await recordAudit(req.user, "course_enrolled", "student", studentId, { course_id: courseId, academic_year: academicYear, semester: 
+semester }, connection);
+  backend\routes\results.js:198:        await connection.commit();
+  backend\routes\results.js:199:        transactionStarted = false;
+  backend\routes\results.js:235:        const [rows] = await connection.execute(
+  backend\routes\results.js:236:            `SELECT student_id, result_status, academic_year
+> backend\routes\results.js:237:             FROM course_enrollments
+  backend\routes\results.js:238:             WHERE enrollment_id = ?
+  backend\routes\results.js:239:             FOR UPDATE`,
+  backend\routes\results.js:240:            [enrollmentId]
+  backend\routes\results.js:277:
+  backend\routes\results.js:278:        await connection.execute(
+> backend\routes\results.js:279:            "DELETE FROM course_enrollments WHERE enrollment_id = ?",
+  backend\routes\results.js:280:            [enrollmentId]
+  backend\routes\results.js:281:        );
+  backend\routes\results.js:282:
+  backend\routes\structure.js:32:        const [colleges] = await db.execute("SELECT college_id, college_name FROM colleges ORDER BY college_name");
+  backend\routes\structure.js:33:        const [faculties] = await db.execute("SELECT faculty_id, faculty_name FROM faculties ORDER BY faculty_name");
+> backend\routes\structure.js:34:        const [departments] = await db.execute(`SELECT d.department_id, d.department_name, d.faculty_id, f.faculty_name,
+> backend\routes\structure.js:35:            (SELECT COUNT(*) FROM students s JOIN programs sp ON sp.program_id = s.program_id WHERE sp.department_id = d.department_id) AS 
+student_count
+  backend\routes\structure.js:36:            FROM departments d JOIN faculties f ON f.faculty_id = d.faculty_id ORDER BY f.faculty_name, d.department_name`);
+> backend\routes\structure.js:37:        const [programs] = await db.execute(`SELECT p.program_id, p.program_name, p.program_code, p.qualification_level, p.duration_value, 
+p.duration_unit, p.department_id, d.department_name,
+  backend\routes\structure.js:38:            (SELECT COUNT(*) FROM students s WHERE s.program_id = p.program_id) AS student_count
+> backend\routes\structure.js:39:            FROM programs p JOIN departments d ON d.department_id = p.department_id ORDER BY d.department_name, p.program_name`);
+  backend\routes\structure.js:40:        const [courses] = await db.execute(`SELECT c.course_id, c.course_name, c.course_code, c.credit_hours, c.semester, c.study_year, c.term, 
+c.prerequisite_course_id, c.required_specialization,
+  backend\routes\structure.js:41:            c.program_id, p.program_name, p.program_code FROM courses c JOIN programs p ON p.program_id = c.program_id
+  backend\routes\structure.js:42:            ORDER BY p.program_name, c.course_code`);
+  backend\routes\structure.js:99:    const name = String(req.body?.department_name || "").trim(); const facultyId = Number(req.body?.faculty_id);
+  backend\routes\structure.js:100:    if (!name || !Number.isInteger(facultyId) || facultyId < 1) return res.status(400).json({ success: false, message: "Department name and 
+faculty are required." });
+> backend\routes\structure.js:101:    try { const [result] = await db.execute("INSERT INTO departments (department_name, faculty_id) VALUES (?, ?)", [name, facultyId]); 
+res.status(201).json({ success: true, department_id: result.insertId }); }
+  backend\routes\structure.js:102:    catch (error) { res.status(400).json({ success: false, message: error.code === "ER_DUP_ENTRY" ? "That department already exists." : "Unable 
+to add department." }); }
+  backend\routes\structure.js:103:});
+  backend\routes\structure.js:104:
+  backend\routes\structure.js:106:    const id = Number(req.params.id), name = String(req.body?.department_name || "").trim(), facultyId = Number(req.body?.faculty_id);
+  backend\routes\structure.js:107:    if (!Number.isInteger(id) || !name || !Number.isInteger(facultyId)) return res.status(400).json({ success: false, message: "Valid department 
+details are required." });
+> backend\routes\structure.js:108:    const [result] = await db.execute("UPDATE departments SET department_name = ?, faculty_id = ? WHERE department_id = ?", [name, facultyId, 
+id]);
+  backend\routes\structure.js:109:    res.status(result.affectedRows ? 200 : 404).json({ success: Boolean(result.affectedRows), message: result.affectedRows ? undefined : 
+"Department not found." });
+  backend\routes\structure.js:110:});
+  backend\routes\structure.js:111:
+  backend\routes\structure.js:114:    if (!Number.isInteger(id) || id < 1) return res.status(400).json({ success: false, message: "Invalid department." });
+  backend\routes\structure.js:115:    try {
+> backend\routes\structure.js:116:        const [used] = await db.execute("SELECT COUNT(*) AS count FROM students WHERE program_id IN (SELECT program_id FROM programs WHERE 
+department_id = ?)", [id]);
+> backend\routes\structure.js:117:        const [programs] = await db.execute("SELECT COUNT(*) AS count FROM programs WHERE department_id = ?", [id]);
+  backend\routes\structure.js:118:        if (Number(used[0]?.count || 0) || Number(programs[0]?.count || 0)) return res.status(409).json({ success: false, message: "This 
+department is in use or still has programs. Edit it instead, or remove its dependent records first." });
+> backend\routes\structure.js:119:        const [result] = await db.execute("DELETE FROM departments WHERE department_id = ?", [id]);
+  backend\routes\structure.js:120:        res.status(result.affectedRows ? 200 : 404).json({ success: Boolean(result.affectedRows), message: result.affectedRows ? "Department 
+deleted." : "Department not found." });
+  backend\routes\structure.js:121:    } catch (_) { res.status(409).json({ success: false, message: "Department cannot be deleted because it is in use." }); }
+  backend\routes\structure.js:122:});
+  backend\routes\structure.js:123:
+  backend\routes\structure.js:124:router.post("/programs", async (req, res) => {
+> backend\routes\structure.js:125:    const name = String(req.body?.program_name || "").trim(), code = String(req.body?.program_code || "").trim(), level = 
+String(req.body?.qualification_level || "").toLowerCase(), departmentId = Number(req.body?.department_id);
+  backend\routes\structure.js:126:    if (!name || !code || !["certificate", "diploma", "degree", "masters"].includes(level) || !Number.isInteger(departmentId) || departmentId < 
+1) return res.status(400).json({ success: false, message: "Program name, code, qualification level, and department are required." });
+  backend\routes\structure.js:127:    const durationValue = req.body?.duration_value ? Number(req.body.duration_value) : null, durationUnit = String(req.body?.duration_unit || 
+"").toLowerCase() || null;
+  backend\routes\structure.js:128:    if (durationValue !== null && (!Number.isInteger(durationValue) || durationValue < 1 || !["years", "months"].includes(durationUnit))) return 
+res.status(400).json({ success: false, message: "Duration must use a positive number and years or months." });
+> backend\routes\structure.js:129:    try { const [result] = await db.execute("INSERT INTO programs (program_name, program_code, qualification_level, department_id, 
+duration_value, duration_unit) VALUES (?, ?, ?, ?, ?, ?)", [name, code, level, departmentId, durationValue, durationUnit]); res.status(201).json({ success: true, program_id: 
+result.insertId }); }
+  backend\routes\structure.js:130:    catch (error) { res.status(400).json({ success: false, message: error.code === "ER_DUP_ENTRY" ? "That program name or code already exists." 
+: "Unable to add program." }); }
+  backend\routes\structure.js:131:});
+  backend\routes\structure.js:132:
+  backend\routes\structure.js:155:    try {
+  backend\routes\structure.js:156:        const checks = await Promise.all([
+> backend\routes\structure.js:157:            db.execute("SELECT COUNT(*) AS count FROM course_enrollments WHERE course_id = ?", [id]),
+  backend\routes\structure.js:158:            db.execute("SELECT COUNT(*) AS count FROM course_schedules WHERE course_id = ?", [id]),
+  backend\routes\structure.js:159:            db.execute("SELECT COUNT(*) AS count FROM exam_schedules WHERE course_id = ?", [id])
+  backend\routes\structure.js:160:        ]);
+  backend\routes\structure.js:166:
+  backend\routes\structure.js:167:router.put("/programs/:id", async (req, res) => {
+> backend\routes\structure.js:168:    const id = Number(req.params.id), name = String(req.body?.program_name || "").trim(), code = String(req.body?.program_code || "").trim(), 
+level = String(req.body?.qualification_level || "").toLowerCase(), departmentId = Number(req.body?.department_id);
+  backend\routes\structure.js:169:    if (!Number.isInteger(id) || !name || !code || !["certificate", "diploma", "degree", "masters"].includes(level) || 
+!Number.isInteger(departmentId)) return res.status(400).json({ success: false, message: "Valid program details are required." });
+  backend\routes\structure.js:170:    const durationValue = req.body?.duration_value ? Number(req.body.duration_value) : null, durationUnit = String(req.body?.duration_unit || 
+"").toLowerCase() || null;
+  backend\routes\structure.js:171:    if (durationValue !== null && (!Number.isInteger(durationValue) || durationValue < 1 || !["years", "months"].includes(durationUnit))) return 
+res.status(400).json({ success: false, message: "Duration must use a positive number and years or months." });
+> backend\routes\structure.js:172:    const [result] = await db.execute("UPDATE programs SET program_name = ?, program_code = ?, qualification_level = ?, department_id = ?, 
+duration_value = ?, duration_unit = ? WHERE program_id = ?", [name, code, level, departmentId, durationValue, durationUnit, id]);
+  backend\routes\structure.js:173:    res.status(result.affectedRows ? 200 : 404).json({ success: Boolean(result.affectedRows), message: result.affectedRows ? undefined : 
+"Program not found." });
+  backend\routes\structure.js:174:});
+  backend\routes\structure.js:175:
+  backend\routes\studentGrades.js:141:            p.program_name, p.program_code, d.department_name, f.faculty_name, col.college_name
+  backend\routes\studentGrades.js:142:        FROM students s JOIN programs p ON p.program_id = s.program_id
+> backend\routes\studentGrades.js:143:        LEFT JOIN departments d ON d.department_id = p.department_id
+  backend\routes\studentGrades.js:144:        LEFT JOIN faculties f ON f.faculty_id = d.faculty_id
+  backend\routes\studentGrades.js:145:        LEFT JOIN colleges col ON col.college_id = f.college_id
+  backend\routes\studentGrades.js:146:        WHERE s.student_id = ? AND s.archived_at IS NULL`, [studentId]);
+  backend\routes\students.js:225:router.get("/departments", requireRegistrarOrAdmin, async (req, res) => {
+  backend\routes\students.js:226:    try {
+> backend\routes\students.js:227:        const [departments] = await db.execute(`SELECT d.department_id, d.department_name, f.faculty_name,
+  backend\routes\students.js:228:            COUNT(p.program_id) AS program_count
+  backend\routes\students.js:229:            FROM departments d
+  backend\routes\students.js:230:            LEFT JOIN faculties f ON f.faculty_id = d.faculty_id
+> backend\routes\students.js:231:            LEFT JOIN programs p ON p.department_id = d.department_id
+> backend\routes\students.js:232:            GROUP BY d.department_id, d.department_name, f.faculty_name
+  backend\routes\students.js:233:            ORDER BY f.faculty_name, d.department_name`);
+  backend\routes\students.js:234:        res.json({ success: true, departments });
+  backend\routes\students.js:235:    } catch (error) {
+  backend\routes\students.js:243:    if (!Number.isInteger(departmentId) || departmentId < 1) return res.status(400).json({ success: false, message: "Invalid department." });
+  backend\routes\students.js:244:    try {
+> backend\routes\students.js:245:        const [programs] = await db.execute("SELECT program_id, program_name FROM programs WHERE department_id = ? ORDER BY program_name", 
+[departmentId]);
+  backend\routes\students.js:246:        res.json({ success: true, programs });
+  backend\routes\students.js:247:    } catch (error) { res.status(500).json({ success: false, message: "Unable to load department programs." }); }
+  backend\routes\students.js:248:});
+  backend\routes\students.js:275:                ON s.program_id = p.program_id
+  backend\routes\students.js:276:            LEFT JOIN departments d
+> backend\routes\students.js:277:                ON p.department_id = d.department_id
+  backend\routes\students.js:278:            LEFT JOIN (
+  backend\routes\students.js:279:                SELECT
+  backend\routes\students.js:280:                    student_id,
+  backend\routes\students.js:330:            COALESCE(fin.charges, 0) AS charges, COALESCE(fin.payments, 0) AS payments,
+  backend\routes\students.js:331:            COALESCE(gs.grade, '') AS grade, gs.score
+> backend\routes\students.js:332:            FROM course_enrollments e JOIN courses c ON c.course_id = e.course_id
+  backend\routes\students.js:333:            LEFT JOIN (SELECT enrollment_id, COUNT(*) AS total_classes, SUM(CASE WHEN attendance_status = 'present' THEN 1 ELSE 0 END) AS 
+present_count, SUM(CASE WHEN attendance_status = 'late' THEN 1 ELSE 0 END) AS late_count, SUM(CASE WHEN attendance_status = 'absent' THEN 1 ELSE 0 END) AS absent_count FROM 
+attendance_records GROUP BY enrollment_id) att ON att.enrollment_id = e.enrollment_id
+  backend\routes\students.js:334:            LEFT JOIN (SELECT student_id, SUM(CASE WHEN entry_type = 'charge' THEN amount ELSE 0 END) AS charges, SUM(CASE WHEN entry_type = 
+'payment' THEN amount ELSE 0 END) AS payments FROM student_finance_ledger GROUP BY student_id) fin ON fin.student_id = e.student_id
+  backend\routes\students.js:335:            LEFT JOIN grade_submissions gs ON gs.enrollment_id = e.enrollment_id AND gs.submission_status = 'approved'
+  backend\routes\students.js:363:                ON s.program_id = p.program_id
+  backend\routes\students.js:364:            LEFT JOIN departments d
+> backend\routes\students.js:365:                ON p.department_id = d.department_id
+  backend\routes\students.js:366:            WHERE s.archived_at IS NOT NULL
+  backend\routes\students.js:367:            ORDER BY d.department_name NULLS LAST,
+  backend\routes\students.js:368:                     p.program_name NULLS LAST,
+  backend\routes\students.js:397:        enrollment_year,
+  backend\routes\students.js:398:        program_id,
+> backend\routes\students.js:399:        department_id,
+  backend\routes\students.js:400:        education_level,
+  backend\routes\students.js:401:        admission_letter_source,
+  backend\routes\students.js:402:        admission_letter_number,
+  backend\routes\students.js:413:        (middle_name?.trim() && !validStudentName(middle_name)) ||
+  backend\routes\students.js:414:        !enrollment_year ||
+> backend\routes\students.js:415:        (!program_id && !department_id) ||
+  backend\routes\students.js:416:        !ADMISSION_TYPES.has(String(admission_type || "").trim().toLowerCase()) ||
+  backend\routes\students.js:417:        (String(admission_type || "").trim().toLowerCase() === "fresh" &&
+  backend\routes\students.js:418:            (!String(education_level || "").trim() ||
+  backend\routes\students.js:430:    const admissionType = String(admission_type).trim().toLowerCase();
+  backend\routes\students.js:431:    let programId = Number(program_id);
+> backend\routes\students.js:432:    const departmentId = Number(department_id);
+  backend\routes\students.js:433:    const status = student_status === undefined
+  backend\routes\students.js:434:        ? null
+  backend\routes\students.js:435:        : String(student_status).trim().toLowerCase();
+  backend\routes\students.js:492:        const [programs] = Number.isInteger(programId) && programId > 0
+  backend\routes\students.js:493:            ? await connection.execute("SELECT program_id FROM programs WHERE program_id = ?", [programId])
+> backend\routes\students.js:494:            : await connection.execute("SELECT program_id FROM programs WHERE department_id = ? ORDER BY program_id LIMIT 2", [departmentId]);
+  backend\routes\students.js:495:
+  backend\routes\students.js:496:        if (programs.length !== 1) {
+  backend\routes\students.js:497:            await connection.rollback();
+  backend\routes\teacher.js:22:    const [rows] = await db.execute(`SELECT e.course_id, e.academic_year, e.semester FROM exam_schedules e WHERE e.exam_schedule_id = ?`, [examId]);
+  backend\routes\teacher.js:23:    if (!rows.length) return;
+> backend\routes\teacher.js:24:    const [students] = await db.execute(`SELECT DISTINCT student_id FROM course_enrollments WHERE course_id = ? AND academic_year = ? AND semester 
+= ?`, [rows[0].course_id, rows[0].academic_year, rows[0].semester]);
+  backend\routes\teacher.js:25:    for (const student of students) { try { await createNotification(student.student_id, title, message, "academic"); } catch (_) {} }
+  backend\routes\teacher.js:26:}
+  backend\routes\teacher.js:27:
+  backend\routes\teacher.js:29:    const [rows] = await db.execute(`SELECT cs.course_id, cs.academic_year, cs.semester FROM course_schedules cs WHERE cs.schedule_id = ?`, 
+[scheduleId]);
+  backend\routes\teacher.js:30:    if (!rows.length) return;
+> backend\routes\teacher.js:31:    const [students] = await db.execute(`SELECT DISTINCT student_id FROM course_enrollments WHERE course_id = ? AND academic_year = ? AND semester 
+= ?`, [rows[0].course_id, rows[0].academic_year, rows[0].semester]);
+  backend\routes\teacher.js:32:    for (const student of students) { try { await createNotification(student.student_id, title, message, "academic"); } catch (_) {} }
+  backend\routes\teacher.js:33:}
+  backend\routes\teacher.js:34:
+  backend\routes\teacher.js:96:        CONSTRAINT fk_grade_submission_enrollment
+  backend\routes\teacher.js:97:                FOREIGN KEY (enrollment_id)
+> backend\routes\teacher.js:98:                REFERENCES course_enrollments(enrollment_id)
+  backend\routes\teacher.js:99:                ON DELETE CASCADE,
+  backend\routes\teacher.js:100:        CONSTRAINT fk_grade_submission_instructor
+  backend\routes\teacher.js:101:                FOREIGN KEY (instructor_user_id)
+  backend\routes\teacher.js:277:                    `SELECT c.course_id, c.course_code, c.course_name,
+  backend\routes\teacher.js:278:                            p.program_name,
+> backend\routes\teacher.js:279:                            p.department_id,
+  backend\routes\teacher.js:280:                            c.required_specialization,
+  backend\routes\teacher.js:281:                            u.user_id AS instructor_user_id,
+  backend\routes\teacher.js:282:                            u.username AS instructor_name,
+  backend\routes\teacher.js:298:
+  backend\routes\teacher.js:299:            db.execute(
+> backend\routes\teacher.js:300:                `SELECT user_id, username, department_id, specialization
+  backend\routes\teacher.js:301:                 FROM users
+  backend\routes\teacher.js:302:                 WHERE role = 'teacher'
+  backend\routes\teacher.js:303:                   AND is_active = TRUE
+  backend\routes\teacher.js:340:        const [[courses], [teachers]] = await Promise.all([
+  backend\routes\teacher.js:341:            db.execute(
+> backend\routes\teacher.js:342:                `SELECT c.course_id, p.department_id, c.required_specialization
+  backend\routes\teacher.js:343:                 FROM courses c JOIN programs p ON p.program_id = c.program_id
+  backend\routes\teacher.js:344:                 WHERE c.course_id = ?`,
+  backend\routes\teacher.js:345:                [courseId]
+  backend\routes\teacher.js:363:
+  backend\routes\teacher.js:364:        const [teacherDetails] = await db.execute(
+> backend\routes\teacher.js:365:            "SELECT department_id, specialization FROM users WHERE user_id = ? AND role = 'teacher' AND is_active = TRUE",
+  backend\routes\teacher.js:366:            [teacherId]
+  backend\routes\teacher.js:367:        );
+  backend\routes\teacher.js:368:        const course = courses[0];
+  backend\routes\teacher.js:369:        const teacher = teacherDetails[0];
+> backend\routes\teacher.js:370:        if (course.department_id && teacher?.department_id && Number(course.department_id) !== Number(teacher.department_id)) {
+  backend\routes\teacher.js:371:            return res.status(409).json({ success: false, message: "The teacher belongs to a different department from this course." });
+  backend\routes\teacher.js:372:        }
+  backend\routes\teacher.js:373:        if (course.required_specialization && (!teacher?.specialization || 
+!String(teacher.specialization).toLowerCase().includes(String(course.required_specialization).toLowerCase()))) {
+  backend\routes\teacher.js:423:                SELECT u.user_id
+  backend\routes\teacher.js:424:                FROM users u
+> backend\routes\teacher.js:425:                JOIN programs p ON p.department_id = u.department_id
+  backend\routes\teacher.js:426:                JOIN courses c ON c.program_id = p.program_id
+  backend\routes\teacher.js:427:                WHERE c.course_id = ? AND u.role = 'department_head' AND u.is_active = TRUE`, [courseId]);
+  backend\routes\teacher.js:428:            for (const head of heads) {
+  backend\routes\teacher.js:446:        const active = await term();
+  backend\routes\teacher.js:447:        if (!active) return res.json({ success: true, term: null, assignments: [] });
+> backend\routes\teacher.js:448:        const departmentId = Number(req.user.department_id || req.user.departmentId || 0);
+  backend\routes\teacher.js:449:        const params = [active.academic_year, active.semester];
+  backend\routes\teacher.js:450:        let departmentFilter = "";
+> backend\routes\teacher.js:451:        if (req.user.role === "department_head") { departmentFilter = " AND p.department_id = ?"; params.push(departmentId); }
+  backend\routes\teacher.js:452:        const [assignments] = await db.execute(`
+  backend\routes\teacher.js:453:            SELECT ci.course_id, c.course_code, c.course_name, p.program_name,
+  backend\routes\teacher.js:454:                   u.user_id AS instructor_user_id, u.username AS instructor_name,
+  backend\routes\teacher.js:520:            `SELECT c.course_id, c.course_code, c.course_name,
+  backend\routes\teacher.js:521:                    p.program_name,
+> backend\routes\teacher.js:522:                    p.department_id,
+  backend\routes\teacher.js:523:                    c.required_specialization,
+  backend\routes\teacher.js:524:                    u.username AS instructor_name,
+  backend\routes\teacher.js:525:                    u.username AS teacher_username,
+  backend\routes\teacher.js:545:              AND gs.academic_year = ?
+  backend\routes\teacher.js:546:              AND gs.semester = ?
+> backend\routes\teacher.js:547:             LEFT JOIN course_enrollments e
+  backend\routes\teacher.js:548:               ON e.course_id = c.course_id
+  backend\routes\teacher.js:549:              AND e.academic_year = ?
+  backend\routes\teacher.js:550:              AND e.semester = ?
+  backend\routes\teacher.js:552:               ON g.enrollment_id = e.enrollment_id
+  backend\routes\teacher.js:553:             GROUP BY c.course_id, c.course_code, c.course_name,
+> backend\routes\teacher.js:554:                      p.program_name, p.department_id, c.required_specialization, u.username,
+  backend\routes\teacher.js:555:                      gs.grades_open, gs.submission_deadline,
+  backend\routes\teacher.js:556:                      ci.instructor_user_id, ci.assignment_status, ci.assignment_review_note
+  backend\routes\teacher.js:557:             ORDER BY c.course_code`,
+  backend\routes\teacher.js:709:             FROM course_instructors ci
+  backend\routes\teacher.js:710:             JOIN courses c ON c.course_id = ci.course_id
+> backend\routes\teacher.js:711:             LEFT JOIN course_enrollments e
+  backend\routes\teacher.js:712:               ON e.course_id = c.course_id
+  backend\routes\teacher.js:713:              AND e.academic_year = ?
+  backend\routes\teacher.js:714:              AND e.semester = ?
+  backend\routes\teacher.js:796:                    g.grade, g.score, g.submission_status,
+  backend\routes\teacher.js:797:                    g.review_note, g.submitted_at
+> backend\routes\teacher.js:798:             FROM course_enrollments e
+  backend\routes\teacher.js:799:             JOIN students s ON s.student_id = e.student_id
+  backend\routes\teacher.js:800:             LEFT JOIN grade_submissions g
+  backend\routes\teacher.js:801:               ON g.enrollment_id = e.enrollment_id
+  backend\routes\teacher.js:847:        `SELECT e.enrollment_id, s.student_number, s.first_name, s.last_name,
+  backend\routes\teacher.js:848:                g.submission_status
+> backend\routes\teacher.js:849:         FROM course_enrollments e
+  backend\routes\teacher.js:850:         JOIN students s ON s.student_id = e.student_id
+  backend\routes\teacher.js:851:         LEFT JOIN grade_submissions g ON g.enrollment_id = e.enrollment_id
+  backend\routes\teacher.js:852:         WHERE e.course_id = ? AND e.academic_year = ? AND e.semester = ?
+  backend\routes\teacher.js:961:        `SELECT e.enrollment_id, e.student_id, e.course_id,
+  backend\routes\teacher.js:962:                g.submission_status
+> backend\routes\teacher.js:963:         FROM course_enrollments e
+  backend\routes\teacher.js:964:         JOIN course_instructors ci
+  backend\routes\teacher.js:965:           ON ci.course_id = e.course_id
+  backend\routes\teacher.js:966:          AND ci.instructor_user_id = ?
+  backend\routes\teacher.js:1174:             WHERE u.role = 'department_head'
+  backend\routes\teacher.js:1175:               AND u.is_active = TRUE
+> backend\routes\teacher.js:1176:               AND u.department_id IN (
+> backend\routes\teacher.js:1177:                   SELECT p.department_id
+  backend\routes\teacher.js:1178:                   FROM courses c
+  backend\routes\teacher.js:1179:                   JOIN programs p ON p.program_id = c.program_id
+  backend\routes\teacher.js:1180:                   WHERE c.course_id IN (${courseMarks})
+  backend\routes\teacher.js:1268:             FROM course_instructors ci
+  backend\routes\teacher.js:1269:             JOIN courses c ON c.course_id = ci.course_id
+> backend\routes\teacher.js:1270:             JOIN course_enrollments e
+  backend\routes\teacher.js:1271:               ON e.course_id = c.course_id
+  backend\routes\teacher.js:1272:              AND e.academic_year = ci.academic_year
+  backend\routes\teacher.js:1273:              AND e.semester = ci.semester
+  backend\routes\teacher.js:1370:            ? `JOIN courses c ON c.course_id = e.course_id
+  backend\routes\teacher.js:1371:             JOIN programs p ON p.program_id = c.program_id
+> backend\routes\teacher.js:1372:             LEFT JOIN departments d ON d.department_id = p.department_id`
+  backend\routes\teacher.js:1373:            : "JOIN courses c ON c.course_id = e.course_id";
+> backend\routes\teacher.js:1374:        const scopeSelect = needsScope ? ", p.department_id,\n                    d.department_name" : "";
+  backend\routes\teacher.js:1375:        const scopeFilter = needsScope
+> backend\routes\teacher.js:1376:            ? "AND p.department_id = (SELECT department_id FROM users WHERE user_id = ?)"
+  backend\routes\teacher.js:1377:            : "";
+  backend\routes\teacher.js:1378:
+  backend\routes\teacher.js:1379:        const parameters = [stageStatus, active.academic_year, active.semester];
+  backend\routes\teacher.js:1390:                    u.username AS teacher_name
+  backend\routes\teacher.js:1391:             FROM grade_submissions g
+> backend\routes\teacher.js:1392:             JOIN course_enrollments e
+  backend\routes\teacher.js:1393:               ON e.enrollment_id = g.enrollment_id
+  backend\routes\teacher.js:1394:             JOIN students s ON s.student_id = e.student_id
+  backend\routes\teacher.js:1395:             ${scopeJoin}
+  backend\routes\teacher.js:1407:        if (stage === "department" && req.user?.role === "department_head") {
+  backend\routes\teacher.js:1408:            const [headRows] = await db.execute(
+> backend\routes\teacher.js:1409:                "SELECT d.department_name FROM users u JOIN departments d ON d.department_id = u.department_id WHERE u.user_id = ?",
+  backend\routes\teacher.js:1410:                [req.user.userId]
+  backend\routes\teacher.js:1411:            );
+  backend\routes\teacher.js:1412:            departmentName = headRows[0]?.department_name || null;
+  backend\routes\teacher.js:1440:        const role = String(req.user?.role || "");
+  backend\routes\teacher.js:1441:        const accessClause = role === "student"
+> backend\routes\teacher.js:1442:            ? " AND EXISTS (SELECT 1 FROM course_enrollments ce WHERE ce.course_id = cs.course_id AND ce.student_id = ? AND ce.academic_year = 
+cs.academic_year AND ce.semester = cs.semester)"
+  backend\routes\teacher.js:1443:            : role === "teacher"
+  backend\routes\teacher.js:1444:                ? " AND cs.instructor_user_id = ?"
+  backend\routes\teacher.js:1445:                : "";
+  backend\routes\teacher.js:1485:        const [conflicts] = await db.execute(`SELECT exam_schedule_id FROM exam_schedules WHERE exam_date = ? AND status <> 'cancelled' AND 
+((instructor_user_id = ?) OR (? IS NOT NULL AND room = ?)) AND start_time < ? AND end_time > ? LIMIT 1`, [date, teacherId, room, room, end, start]);
+  backend\routes\teacher.js:1486:        if (conflicts.length) return res.status(409).json({ success: false, message: "The teacher or room has an overlapping exam." });
+> backend\routes\teacher.js:1487:        const [studentConflicts] = await db.execute(`SELECT e.exam_schedule_id FROM exam_schedules e JOIN course_enrollments old_en ON 
+old_en.course_id = e.course_id AND old_en.academic_year = e.academic_year AND old_en.semester = e.semester JOIN course_enrollments new_en ON new_en.course_id = ? AND 
+new_en.academic_year = ? AND new_en.semester = ? AND new_en.student_id = old_en.student_id WHERE e.exam_date = ? AND e.status <> 'cancelled' AND e.start_time < ? AND e.end_time > 
+? LIMIT 1`, [courseId, year, semester, date, end, start]);
+  backend\routes\teacher.js:1488:        if (studentConflicts.length) return res.status(409).json({ success: false, message: "The student group has an overlapping exam." });
+  backend\routes\teacher.js:1489:        const [result] = await db.execute(`INSERT INTO exam_schedules (course_id, academic_year, semester, term, instructor_user_id, exam_date, 
+start_time, end_time, room, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [courseId, year, semester, term, teacherId, date, start, end, room, req.user.userId]);
+  backend\routes\teacher.js:1490:        await recordAudit(req.user, "exam_schedule_created", "exam_schedule", result.insertId, { course_id: courseId, teacher_id: teacherId, 
+date, start, end });
+  backend\routes\teacher.js:1541:        const [conflicts] = await db.execute(`SELECT exam_schedule_id FROM exam_schedules WHERE exam_schedule_id <> ? AND exam_date = ? AND 
+status <> 'cancelled' AND (instructor_user_id = ? OR (? IS NOT NULL AND room = ?)) AND start_time < ? AND end_time > ? LIMIT 1`, [id, date, rows[0].instructor_user_id, 
+rows[0].room, rows[0].room, end, start]);
+  backend\routes\teacher.js:1542:        if (conflicts.length) return res.status(409).json({ success: false, message: "The rescheduled exam conflicts with the teacher or room." 
+});
+> backend\routes\teacher.js:1543:        const [studentConflicts] = await db.execute(`SELECT e.exam_schedule_id FROM exam_schedules e JOIN course_enrollments old_en ON 
+old_en.course_id = e.course_id AND old_en.academic_year = e.academic_year AND old_en.semester = e.semester JOIN course_enrollments moved_en ON moved_en.course_id = ? AND 
+moved_en.academic_year = e.academic_year AND moved_en.semester = e.semester AND moved_en.student_id = old_en.student_id WHERE e.exam_schedule_id <> ? AND e.exam_date = ? AND 
+e.status <> 'cancelled' AND e.start_time < ? AND e.end_time > ? LIMIT 1`, [rows[0].course_id, id, date, end, start]);
+  backend\routes\teacher.js:1544:        if (studentConflicts.length) return res.status(409).json({ success: false, message: "The student group has an overlapping exam." });
+  backend\routes\teacher.js:1545:        await db.execute("UPDATE exam_schedules SET exam_date=?, start_time=?, end_time=?, updated_at=CURRENT_TIMESTAMP WHERE 
+exam_schedule_id=?", [date, start, end, id]);
+  backend\routes\teacher.js:1546:        await recordAudit(req.user, "exam_schedule_rescheduled", "exam_schedule", id, { date, start, end, reason });
+  backend\routes\teacher.js:1683:                        e.academic_year, e.semester, g.grade, g.score
+  backend\routes\teacher.js:1684:                 FROM grade_submissions g
+> backend\routes\teacher.js:1685:                 JOIN course_enrollments e
+  backend\routes\teacher.js:1686:                   ON e.enrollment_id = g.enrollment_id
+  backend\routes\teacher.js:1687:                 WHERE g.submission_id = ?
+  backend\routes\teacher.js:1688:                   AND g.submission_status IN ('submitted', 'forwarded')
+  backend\routes\teacher.js:1735:                const [enrollmentRows] = await connection.execute(
+  backend\routes\teacher.js:1736:                    `SELECT enrollment_id
+> backend\routes\teacher.js:1737:                     FROM course_enrollments
+  backend\routes\teacher.js:1738:                     WHERE enrollment_id = ?
+  backend\routes\teacher.js:1739:                       AND academic_year = ?
+  backend\routes\teacher.js:1740:                       AND semester = ?
+  backend\routes\teacher.js:1757:
+  backend\routes\teacher.js:1758:                await connection.execute(
+> backend\routes\teacher.js:1759:                    `UPDATE course_enrollments
+  backend\routes\teacher.js:1760:                     SET grade = ?,
+  backend\routes\teacher.js:1761:                         score = ?,
+  backend\routes\teacher.js:1762:                         result_status = ?,
+  backend\routes\transcripts.js:14:    const [students] = await db.execute(`SELECT s.student_id, s.student_number, s.first_name, s.middle_name, s.last_name,
+  backend\routes\transcripts.js:15:        s.enrollment_year, s.registration_date, s.registration_mode, s.student_status, p.program_name, p.program_code, d.department_name
+> backend\routes\transcripts.js:16:        FROM students s LEFT JOIN programs p ON p.program_id = s.program_id LEFT JOIN departments d ON d.department_id = p.department_id WHERE 
+s.student_id = ?`, [studentId]);
+  backend\routes\transcripts.js:17:    return students[0] || null;
+  backend\routes\transcripts.js:18:}
+  backend\routes\transcripts.js:19:
+  backend\routes\transcripts.js:39:        // policy as the student portal: only approved and published results.
+  backend\routes\transcripts.js:40:        const [courses] = await db.execute(`SELECT e.academic_year, e.result_status, e.grade, e.score, c.course_name, c.course_code, 
+c.credit_hours
+> backend\routes\transcripts.js:41:            FROM course_enrollments e
+  backend\routes\transcripts.js:42:            JOIN courses c ON c.course_id = e.course_id
+  backend\routes\transcripts.js:43:            LEFT JOIN grade_submissions g ON g.enrollment_id = e.enrollment_id
+  backend\routes\transcripts.js:44:            WHERE e.student_id = ?
+  backend\routes\transcripts.js:77:        const [students] = await db.execute(`SELECT s.student_id, s.student_number, s.first_name, s.middle_name, s.last_name,
+  backend\routes\transcripts.js:78:            s.enrollment_year, s.student_status, p.program_name, p.program_code
+> backend\routes\transcripts.js:79:            FROM students s LEFT JOIN programs p ON p.program_id = s.program_id LEFT JOIN departments d ON d.department_id = p.department_id 
+WHERE s.student_id = ?`, [studentId]);
+  backend\routes\transcripts.js:80:        if (!students.length) return res.status(404).json({ success: false, message: "Student not found." });
+  backend\routes\transcripts.js:81:        const [courses] = await db.execute(`SELECT e.academic_year, e.result_status, e.grade, e.score,
+  backend\routes\transcripts.js:82:            c.course_name, c.course_code, c.credit_hours, c.semester
+> backend\routes\transcripts.js:83:            FROM course_enrollments e JOIN courses c ON c.course_id = e.course_id
+  backend\routes\transcripts.js:84:            WHERE e.student_id = ? ORDER BY e.academic_year, c.course_code`, [studentId]);
+  backend\routes\transcripts.js:85:        const earnedCredits = courses.filter(course => course.result_status === "passed").reduce((sum, course) => sum + 
+Number(course.credit_hours), 0);
+  backend\routes\transcripts.js:86:        const issuedAt = new Date();
+  backend\routes\users.js:47:async function manageableUser(req, userId) { const [users] = await db.execute("SELECT user_id, username, role, is_active FROM users WHERE user_id = 
+?", [userId]); const user = users[0]; if (!user) return null; if (req.user.role === "super_admin" || ADMIN_MANAGEABLE_ROLES.includes(user.role)) return user; return false; }
+  backend\routes\users.js:48:
+> backend\routes\users.js:49:router.get("/", async (req, res) => { try { const [users] = await db.execute(`SELECT u.user_id, u.username, u.role, u.is_active, u.created_at, 
+u.department_id, u.specialization, d.department_name
+> backend\routes\users.js:50:    FROM users u LEFT JOIN departments d ON d.department_id = u.department_id ORDER BY u.username`); res.json({ success: true, users, can_manage: 
+["super_admin", "admin"].includes(req.user.role), can_manage_roles: req.user.role === "super_admin" }); } catch (_) { res.status(500).json({ success: false, message: "Unable to 
+load users." }); } });
+  backend\routes\users.js:51:router.get("/password-reset-requests", async (req, res) => { try { const [requests] = await db.execute(`SELECT r.request_id, r.user_id, 
+r.requested_username, r.requested_at, u.role
+  backend\routes\users.js:52:    FROM password_reset_requests r JOIN users u ON u.user_id = r.user_id WHERE r.request_status = 'pending' ORDER BY r.requested_at`); const visible 
+= requests.filter(request => req.user.role === "super_admin" || ADMIN_MANAGEABLE_ROLES.includes(request.role)); res.json({ success: true, requests: visible }); } catch (_) { 
+res.status(500).json({ success: false, message: "Unable to load password reset requests." }); } });
+  backend\routes\users.js:53:router.put("/password-reset-requests/:requestId", async (req, res) => { const requestId = Number(req.params.requestId), password = 
+String(req.body?.password || ""); if (!Number.isInteger(requestId) || password.length < 8 || password.length > 64) return res.status(400).json({ success: false, message: "Use a 
+temporary password with 8 to 64 characters." }); try { const [requests] = await db.execute("SELECT user_id FROM password_reset_requests WHERE request_id = ? AND request_status = 
+'pending'", [requestId]); if (!requests.length) return res.status(404).json({ success: false, message: "Reset request not found or already completed." }); const user = await 
+manageableUser(req, requests[0].user_id); if (user === false) return res.status(403).json({ success: false, message: "Administrators can reset Registrar and Teacher accounts 
+only." }); if (!user) return res.status(404).json({ success: false, message: "User account not found." }); const credentials = await hashPassword(password); await 
+db.execute("UPDATE users SET password_salt = ?, password_hash = ? WHERE user_id = ?", [credentials.salt, credentials.hash, user.user_id]); await revokeUserSessions(user.user_id); 
+await db.execute("UPDATE password_reset_requests SET request_status = 'completed', completed_at = NOW(), completed_by = ? WHERE request_id = ?", [req.user.username, requestId]); 
+await recordAudit(req.user, "password_reset_request_completed", "user", user.user_id, { request_id: requestId }); res.json({ success: true, message: "Temporary password set. Give 
+it to the user through a verified channel." }); } catch (_) { res.status(500).json({ success: false, message: "Unable to complete password reset." }); } });
+  backend\routes\users.js:56:    const password = String(req.body?.password || "");
+  backend\routes\users.js:57:    const role = String(req.body?.role || "registrar");
+> backend\routes\users.js:58:    const departmentId = Number(req.body?.department_id) || null;
+  backend\routes\users.js:59:    const specialization = String(req.body?.specialization || "").trim();
+  backend\routes\users.js:60:
+  backend\routes\users.js:61:    if (!/^[a-zA-Z0-9_.-]{3,64}$/.test(username)) return res.status(400).json({ success: false, message: "Username must use 3 to 64 letters, numbers, 
+dots, hyphens, or underscores." });
+  backend\routes\users.js:70:    try {
+  backend\routes\users.js:71:        if (role === "department_head") {
+> backend\routes\users.js:72:            const [departments] = await db.execute("SELECT department_id FROM departments WHERE department_id = ? LIMIT 1", [departmentId]);
+  backend\routes\users.js:73:            if (!departments.length) return res.status(400).json({ success: false, message: "That department does not exist. Create it under College 
+Structure first." });
+  backend\routes\users.js:74:        }
+  backend\routes\users.js:75:
+  backend\routes\users.js:76:        const credentials = await hashPassword(password);
+  backend\routes\users.js:77:        const [result] = await db.execute(
+> backend\routes\users.js:78:            "INSERT INTO users (username, password_salt, password_hash, role, department_id, specialization) VALUES (?, ?, ?, ?, ?, ?)",
+  backend\routes\users.js:79:            [username, credentials.salt, credentials.hash, role, ["teacher", "department_head"].includes(role) ? departmentId : null, role === 
+"teacher" ? specialization : null]
+  backend\routes\users.js:80:        );
+> backend\routes\users.js:81:        await recordAudit(req.user, "user_created", "user", result.insertId, { username, role, department_id: role === "department_head" ? 
+departmentId : null });
+  backend\routes\users.js:82:        res.status(201).json({ success: true, user_id: result.insertId });
+  backend\routes\users.js:83:    } catch (error) {
+  backend\routes\users.js:84:        // A check-constraint rejection (MySQL 3819 / PostgreSQL 23514) means
+
+

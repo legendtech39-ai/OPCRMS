@@ -1,0 +1,20 @@
+{
+  "name": "ucrsm",
+  "private": true,
+  "scripts": {
+    "start": "node backend/server.js",
+    "test": "node --test mysql-connection-test.cjs tests/helpers.test.js tests/gradeReports.test.js tests/notifications.test.js tests/studentDeletion.test.js tests/results.test.js tests/clearance.test.js tests/users.test.js"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.9",
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "mysql2": "^3.24.6",
+    "nodemailer": "^10.6.0",
+    "pg": "^8.23.1",
+    "pngjs": "^5.0.0",
+    "qrcode": "^1.5.4"
+  }
+}
+
+

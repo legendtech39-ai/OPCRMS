@@ -1,0 +1,31 @@
+{
+    "name": "opcrms",
+    "private": true,
+    "scripts": {
+        "generate:recovery-hash": "node scripts/generate-recovery-hash.cjs",
+        "start": "node backend/server.js",
+        "check-db": "node check-db.cjs",
+        "test": "node --test postgres-connection-test.cjs tests/*.test.js",
+        "backup-db": "node scripts/backup-postgres.cjs",
+        "migrate": "node migrate-mysql-to-postgres.cjs",
+        "verify-data": "node verify-mysql-postgres-data.cjs",
+        "restore-drill": "node scripts/restore-drill.cjs",
+        "maintenance": "node scripts/maintenance.cjs",
+        "smoke-test": "bash scripts/smoke-test.sh",
+        "healthcheck": "bash scripts/healthcheck.sh",
+        "seed:sagantaale": "node scripts/seed_sagantaale_structure.cjs",
+        "dev": "node --watch backend/server.js"
+    },
+    "dependencies": {
+        "@stackline/xlsx": "^1.0.10",
+        "acorn": "^8.19.2",
+        "dotenv": "^18.0.9",
+        "express": "^5.3.0",
+        "multer": "^2.5.0",
+        "mysql2": "^3.24.6",
+        "nodemailer": "^10.6.0",
+        "pg": "^8.23.1",
+        "pngjs": "^5.0.0",
+        "qrcode": "^1.5.4"
+    }
+}
